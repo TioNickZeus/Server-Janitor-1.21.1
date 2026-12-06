@@ -1,0 +1,9 @@
+{
+  "serverjanitor.prefix": "&8[&6ServerJanitor&8]&r ",
+  "serverjanitor.error.no_permission": "&cVocê não tem permissão para executar este comando.",
+  "serverjanitor.command.reload.success": "&aConfiguração e arquivos de idioma recarregados ({language}).",
+  "serverjanitor.command.next.scheduled": "&ePróxima limpeza agendada de itens em &f{seconds}s&e.",
+  "serverjanitor.command.next.disabled": "&7A limpeza agendada de itens está desativada no momento.",
+  "serverjanitor.cleanup.items.warning": "&eLimpeza de itens do chão em &c{seconds}s&e! Recolha seus itens dropados.",
+  "serverjanitor.cleanup.items.completed": "&aRemovidas &f{count} &apilhas de itens do chão ({saved} salvas na lixeira)."
+}

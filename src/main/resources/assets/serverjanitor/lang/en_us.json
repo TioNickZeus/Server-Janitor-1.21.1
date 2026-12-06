@@ -1,13 +1,9 @@
 {
-  "itemGroup.serverjanitor": "Example Mod Tab",
-  "block.serverjanitor.example_block": "Example Block",
-  "item.serverjanitor.example_item": "Example Item",
-
-  "serverjanitor.configuration.title": "Server Janitor Configs",
-  "serverjanitor.configuration.section.serverjanitor.common.toml": "Server Janitor Configs",
-  "serverjanitor.configuration.section.serverjanitor.common.toml.title": "Server Janitor Configs",
-  "serverjanitor.configuration.items": "Item List",
-  "serverjanitor.configuration.logDirtBlock": "Log Dirt Block",
-  "serverjanitor.configuration.magicNumberIntroduction": "Magic Number Text",
-  "serverjanitor.configuration.magicNumber": "Magic Number"
+  "serverjanitor.prefix": "&8[&6ServerJanitor&8]&r ",
+  "serverjanitor.error.no_permission": "&cYou do not have permission to execute this command.",
+  "serverjanitor.command.reload.success": "&aReloaded Server Janitor configuration and language files ({language}).",
+  "serverjanitor.command.next.scheduled": "&eNext scheduled item cleanup in &f{seconds}s&e.",
+  "serverjanitor.command.next.disabled": "&7Scheduled item cleanup is currently disabled.",
+  "serverjanitor.cleanup.items.warning": "&eGround item cleanup in &c{seconds}s&e! Pick up any dropped items.",
+  "serverjanitor.cleanup.items.completed": "&aRemoved &f{count} &aground item stacks ({saved} saved to trash vault)."
 }
