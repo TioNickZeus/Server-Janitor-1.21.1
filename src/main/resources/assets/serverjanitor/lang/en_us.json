@@ -1,0 +1,13 @@
+{
+  "itemGroup.serverjanitor": "Example Mod Tab",
+  "block.serverjanitor.example_block": "Example Block",
+  "item.serverjanitor.example_item": "Example Item",
+
+  "serverjanitor.configuration.title": "Server Janitor Configs",
+  "serverjanitor.configuration.section.serverjanitor.common.toml": "Server Janitor Configs",
+  "serverjanitor.configuration.section.serverjanitor.common.toml.title": "Server Janitor Configs",
+  "serverjanitor.configuration.items": "Item List",
+  "serverjanitor.configuration.logDirtBlock": "Log Dirt Block",
+  "serverjanitor.configuration.magicNumberIntroduction": "Magic Number Text",
+  "serverjanitor.configuration.magicNumber": "Magic Number"
+}
