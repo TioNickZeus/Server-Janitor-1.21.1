@@ -2,7 +2,7 @@
 
 > **Single Source of Truth (SSOT)** for Server Janitor's technical architecture and design decisions.  
 > Every AI agent, contributor, or maintainer must read this document (and [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md)) before modifying code.  
-> **Last updated**: December 2026 — Phase 0 (Scaffolding & Governance)
+> **Last updated**: December 2026 — Phase 1 (Core Foundations)
 
 ---
 
@@ -30,29 +30,43 @@ Every subsystem in this document carries an explicit status tag to prevent doc-c
 
 ## 2. Package Map & Side Distribution
 
-### Current (`[Wired]` in Phase 0)
+### Current (`[Wired]` in Phases 0–1)
 ```text
 com.tio.serverjanitor/
-└── ServerJanitor.java                  <- [Wired] @Mod entrypoint (minimal, zero client/registry wiring)
+├── ServerJanitor.java                  <- [Wired] @Mod entrypoint (COMMON config + lifecycle listeners)
+├── runtime/
+│   ├── ServerJanitorRuntime.java       <- [Wired] Per-MinecraftServer container (no static singletons)
+│   └── ServerLifecycleHandler.java     <- [Wired] ServerAboutToStart / Tick / Stopping / Stopped
+├── config/
+│   ├── JanitorConfig.java              <- [Wired] ModConfigSpec.Type.COMMON + safe protect-list mutation
+│   ├── ConfigSnapshot.java             <- [Wired] Immutable pre-compiled record (ModConfigEvent)
+│   └── ResourceMatcher.java            <- [Wired] Generic matcher (id, modid:*, #tag)
+├── lang/
+│   ├── LangRepository.java             <- [Wired] config/serverjanitor/lang/*.json extraction/merge
+│   └── MessageService.java             <- [Wired] Server-side '&' colors, placeholders, clickable components
+└── util/
+    ├── SafeExecution.java              <- [Wired] Rate-limited tick/event exception guard
+    └── TimeSource.java                 <- [Wired] Injectable monotonic clock with delta clamping
 
 src/main/resources/assets/serverjanitor/lang/
 ├── en_us.json                          <- [Wired] Base English localization keys
 └── pt_br.json                          <- [Wired] Base Brazilian Portuguese localization keys
 
-src/test/java/com/tio/serverjanitor/guardrail/
-├── SideSafetyGuardrailTest.java        <- [Wired] Enforces zero client imports & zero mixins in v1
-└── TranslationParityGuardrailTest.java <- [Wired] Enforces en_us/pt_br key & placeholder parity
+src/test/java/com/tio/serverjanitor/
+├── guardrail/
+│   ├── SideSafetyGuardrailTest.java        <- [Wired] Enforces zero client imports & zero mixins in v1
+│   └── TranslationParityGuardrailTest.java <- [Wired] Enforces en_us/pt_br key & placeholder parity
+├── util/                               <- [Wired] TimeSourceTest, SafeExecutionTest
+├── config/                             <- [Wired] ResourceMatcherTest, ConfigSnapshotTest, JanitorConfigSpecTest
+├── lang/                               <- [Wired] LangRepositoryTest, MessageServiceTest
+└── runtime/                            <- [Wired] ServerJanitorRuntimeTest
 ```
 
-### Target Feature-Sliced Layout (`[Planned]` Phases 1–4)
-- `runtime/`: `ServerJanitorRuntime` (per-`MinecraftServer` container, no static singletons) and `ServerLifecycleHandler`.
-- `config/`: `JanitorConfig` (`COMMON` spec), `ConfigSnapshot` (`volatile` immutable record), `ResourceMatcher<T>` (`id`, `modid:*`, `#tag`).
-- `lang/`: `LangRepository` (`config/serverjanitor/lang/*.json` extraction/merge) and `MessageService` (server-side literal/styled components, `&` colors, placeholders, clickable buttons).
+### Target Feature-Sliced Layout (`[Planned]` Phases 2–4)
 - `cleanup/`: `ItemCleanupService`, `CleanupTrashVault` (54-slot RAM buffer + vanilla `ChestMenu`), `EntityCleanupService`.
 - `monitor/`: `LagMonitorService`, `EmergencyCoordinator`, `StaffAlertService`.
 - `villager/`: `VillagerLimitService`, `VillagerLimitEventHandler`.
 - `command/`: `JanitorCommand` (`/janitor`).
-- `util/`: `SafeExecution`, `TimeSource`.
 - Reserved for v2+: `container/` and `compat/` (do not create empty packages in v1).
 
 ### Side Distribution Rules
@@ -67,14 +81,14 @@ src/test/java/com/tio/serverjanitor/guardrail/
 1. **Mod Entrypoint & Build Pipeline `[Wired]`**:
    - [`ServerJanitor.java`](src/main/java/com/tio/serverjanitor/ServerJanitor.java) initializes the mod cleanly with zero synced registries and zero client classes.
    - [`build.gradle`](build.gradle) enforces `-Xlint:all`, JUnit 5 (`5.10.2`), `neoForge.unitTest`, and configuration-cache compatibility.
-2. **Core Runtime & Lifecycle (`runtime/`, `util/`) `[Planned]`**:
+2. **Core Runtime & Lifecycle (`runtime/`, `util/`) `[Wired]`**:
    - `ServerJanitorRuntime` scoped per `MinecraftServer`; created on server start and disposed on server stop.
    - `SafeExecution` wraps tick/event logic with log rate-limiting; `TimeSource` provides injectable monotonic `Util.getMillis()` with clamped single-tick deltas.
-3. **Configuration & Matcher (`config/`) `[Planned]`**:
+3. **Configuration & Matcher (`config/`) `[Wired]`**:
    - `ModConfig.Type.COMMON` (`config/serverjanitor-common.toml`) compiled into immutable `ConfigSnapshot` on `ModConfigEvent.Loading`/`Reloading`, with `ConfigSnapshot.DEFAULTS` fallback when `!SPEC.isLoaded()`.
    - `ResourceMatcher<T>` supports exact IDs, `modid:*` wildcards, and `#tag` (including NeoForge 1.21.1 `c:` common tags).
-4. **Server-Side Localization (`lang/`) `[Planned]`**:
-   - Extracts bundled `en_us.json` and `pt_br.json` to `config/serverjanitor/lang/` if missing (preserving admin edits), merges external overrides over JAR defaults, supports `&` color codes and `{placeholders}`, and reloads via `/janitor reload`.
+4. **Server-Side Localization (`lang/`) `[Wired]`**:
+   - Extracts bundled `en_us.json` and `pt_br.json` to `config/serverjanitor/lang/` if missing (preserving admin edits), merges external overrides over JAR defaults, supports `&` color codes and `{placeholders}`, and provides `MessageService` delivery helpers.
 5. **Scheduled Item Cleanup, Protection & Trash Vault (`cleanup/`) `[Planned]`**:
    - Iterates loaded `ItemEntity`s via `ServerLevel#getEntities(EntityType.ITEM, ...)` (never loads chunks). Skips `age < 0` immortal/display items, items younger than `minItemAgeSeconds`, and items matching `protectedItems`, custom names, enchantments, or non-empty containers.
    - Non-ignored removed items (`!trashIgnoredItems`) are captured in `CleanupTrashVault` (54-slot ephemeral RAM buffer replaced on the next sweep, viewable by OP `level >= 2` via `/janitor trash` using vanilla `ChestMenu.sixRows`).

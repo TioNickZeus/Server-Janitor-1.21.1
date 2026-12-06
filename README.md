@@ -2,7 +2,7 @@
 
 **Server Janitor** is a lightweight, **100% server-side** and **zero-mixin** cleanup and lag-control mod for Minecraft `1.21.1` on NeoForge. Unmodified vanilla and modpack clients can connect without installing the mod.
 
-> **Project Status**: Phase 0 (Scaffolding, Governance & Architectural Guardrails). Feature implementation follows the phased plan in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
+> **Project Status**: Phase 1 (Core Foundations) complete. Feature implementation continues through Phases 2–4.
 
 ---
 
