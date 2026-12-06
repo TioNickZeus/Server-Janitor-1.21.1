@@ -14,12 +14,12 @@
 - [x] Establish 6 living governance documents (`ARCHITECTURE.md`, `AGENT.md`, `ROADMAP.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md`, `README.md`)
 - [x] Add automated `SideSafetyGuardrailTest` and `TranslationParityGuardrailTest`
 
-## Phase 1 — Core Foundations (`v1.0`)
-- [ ] `TimeSource`, `SafeExecution` (with rate-limited logging)
-- [ ] `ResourceMatcher<T>` (`id`, `modid:*`, `#tag`) + unit tests
-- [ ] `JanitorConfig` (`COMMON` TOML) + `ConfigSnapshot` immutable `volatile` record + FML config tests
-- [ ] `LangRepository` (`config/serverjanitor/lang/*.json` auto-extraction & safe merge) + `MessageService` (`&` colors, placeholders, clickable components)
-- [ ] `ServerJanitorRuntime` & `ServerLifecycleHandler` (per-server lifecycle, zero static state leaks)
+## Phase 1 — Core Foundations (`[Done]`)
+- [x] `TimeSource`, `SafeExecution` (with rate-limited logging)
+- [x] `ResourceMatcher<T>` (`id`, `modid:*`, `#tag`) + unit tests
+- [x] `JanitorConfig` (`COMMON` TOML) + `ConfigSnapshot` immutable `volatile` record + FML config tests
+- [x] `LangRepository` (`config/serverjanitor/lang/*.json` auto-extraction & safe merge) + `MessageService` (`&` colors, placeholders, clickable components)
+- [x] `ServerJanitorRuntime` & `ServerLifecycleHandler` (per-server lifecycle, zero static state leaks)
 
 ## Phase 2 — Item Cleanup, Protection & Trash Vault (`v1.0`)
 - [ ] `ItemCleanupService` (monotonic countdown warnings, `minItemAgeSeconds`, `age < 0` immortal protection, `protectedItems`, custom name/enchanted/non-empty container rules)

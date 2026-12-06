@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Phase 1 — Core Foundations**:
+  - `TimeSource` injectable monotonic clock (`Util::getMillis`) with single-tick delta clamping and `SafeExecution` instance-scoped exception guard with rate-limited logging.
+  - `ResourceMatcher<T>` pre-compiled matcher supporting exact IDs, `modid:*` wildcards, and `#tag` (including NeoForge `c:` common tags).
+  - `JanitorConfig` (`ModConfig.Type.COMMON` at `config/serverjanitor-common.toml`), immutable `ConfigSnapshot` published on `ModConfigEvent`, `ConfigSnapshot.DEFAULTS` fallback, and safe `protectedItems` mutation helpers.
+  - `LangRepository` (auto-extracts `en_us.json` / `pt_br.json` without overwriting admin edits, merges overrides over bundled defaults) and `MessageService` (`&` legacy colors, literal `{placeholder}` substitution, clickable `ClickEvent`/`HoverEvent` components, chat/action bar/OP alert delivery).
+  - `ServerJanitorRuntime` and `ServerLifecycleHandler` scoped per `MinecraftServer` lifecycle without static runtime singletons.
+  - Unit and FML config test suites (`TimeSourceTest`, `SafeExecutionTest`, `ResourceMatcherTest`, `ConfigSnapshotTest`, `JanitorConfigSpecTest`, `LangRepositoryTest`, `MessageServiceTest`, `ServerJanitorRuntimeTest`).
 - Standalone technical specification in `IMPLEMENTATION_PLAN.md` covering v1.0 Phases 0–4 and v2.0 container break protection readiness.
 - Clean 100% server-side, zero-mixin `ServerJanitor` entrypoint (`com.tio.serverjanitor.ServerJanitor`).
 - Starter localization resources in `assets/serverjanitor/lang/en_us.json` and `pt_br.json`.
