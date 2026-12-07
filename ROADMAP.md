@@ -21,10 +21,10 @@
 - [x] `LangRepository` (`config/serverjanitor/lang/*.json` auto-extraction & safe merge) + `MessageService` (`&` colors, placeholders, clickable components)
 - [x] `ServerJanitorRuntime` & `ServerLifecycleHandler` (per-server lifecycle, zero static state leaks)
 
-## Phase 2 — Item Cleanup, Protection & Trash Vault (`v1.0`)
-- [ ] `ItemCleanupService` (monotonic countdown warnings, `minItemAgeSeconds`, `age < 0` immortal protection, `protectedItems`, custom name/enchanted/non-empty container rules)
-- [ ] `CleanupTrashVault` (54-slot ephemeral RAM container, `trashIgnoredItems` filtering, vanilla `ChestMenu.sixRows` for OPs)
-- [ ] Unit tests for protection rules, countdown scheduling, and trash vault overflow/filtering
+## Phase 2 — Item Cleanup, Protection & Trash Vault (`[Done]`)
+- [x] `ItemCleanupService` (monotonic countdown warnings, `minItemAgeSeconds`, `age < 0` immortal protection, `protectedItems`, custom name/enchanted/non-empty container rules)
+- [x] `CleanupTrashVault` (54-slot ephemeral RAM container, `trashIgnoredItems` filtering, vanilla `ChestMenu.sixRows` for OPs)
+- [x] Unit tests for protection rules, countdown scheduling, and trash vault overflow/filtering
 
 ## Phase 3 — Entity Cleanup, Lag Monitor & Strategy B Escalation (`v1.0`)
 - [ ] `EntityCleanupService` (17-mob default vanilla whitelist, inviolable protection rules, per-chunk cleanup)

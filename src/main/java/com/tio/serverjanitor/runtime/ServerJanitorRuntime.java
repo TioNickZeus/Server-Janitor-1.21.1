@@ -6,6 +6,8 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
 import com.tio.serverjanitor.ServerJanitor;
+import com.tio.serverjanitor.cleanup.CleanupTrashVault;
+import com.tio.serverjanitor.cleanup.ItemCleanupService;
 import com.tio.serverjanitor.config.ConfigSnapshot;
 import com.tio.serverjanitor.lang.LangRepository;
 import com.tio.serverjanitor.lang.MessageService;
@@ -28,6 +30,8 @@ public final class ServerJanitorRuntime implements AutoCloseable {
     private final SafeExecution safeExecution;
     private final LangRepository langRepository;
     private final MessageService messageService;
+    private final CleanupTrashVault trashVault;
+    private final ItemCleanupService itemCleanupService;
 
     private long lastTickMillis;
     private long elapsedMonotonicMillis;
@@ -45,24 +49,32 @@ public final class ServerJanitorRuntime implements AutoCloseable {
         this.langRepository = Objects.requireNonNull(langRepository, "langRepository");
         this.safeExecution = new SafeExecution(this.timeSource);
         this.messageService = new MessageService(this.langRepository, this.configSupplier);
+        this.trashVault = new CleanupTrashVault();
+        this.itemCleanupService = new ItemCleanupService(
+                this.configSupplier,
+                this.trashVault,
+                this.messageService);
         this.lastTickMillis = this.timeSource.millis();
         this.langRepository.reload(config().general().language());
     }
 
     /**
-     * Advances monotonic runtime timers on each server post-tick.
+     * Advances monotonic runtime timers and Phase 2+ schedulers on each server post-tick.
      */
     public void onServerTick() {
         if (closed) {
             return;
         }
-        safeExecution.run("server_tick", () -> {
+        long delta = safeExecution.call("server_tick", () -> {
             long now = timeSource.millis();
-            long delta = TimeSource.clampTickDelta(lastTickMillis, now);
+            long clamped = TimeSource.clampTickDelta(lastTickMillis, now);
             lastTickMillis = now;
-            elapsedMonotonicMillis += delta;
+            elapsedMonotonicMillis += clamped;
             tickCount++;
-        });
+            return clamped;
+        }, 0L);
+
+        safeExecution.run("item_cleanup_tick", () -> itemCleanupService.tick(server, delta));
     }
 
     /**
@@ -86,6 +98,10 @@ public final class ServerJanitorRuntime implements AutoCloseable {
         if (!targetLanguage.equals(langRepository.activeLanguage())) {
             langRepository.reload(targetLanguage);
         }
+        itemCleanupService.onConfigReloaded(snapshot);
+        if (!snapshot.trashVault().enabled()) {
+            trashVault.clear();
+        }
     }
 
     public void onServerStopping() {
@@ -101,6 +117,8 @@ public final class ServerJanitorRuntime implements AutoCloseable {
             return;
         }
         closed = true;
+        trashVault.clear();
+        itemCleanupService.resetSchedule();
         safeExecution.clearRateLimitState();
     }
 
@@ -132,6 +150,14 @@ public final class ServerJanitorRuntime implements AutoCloseable {
 
     public MessageService messageService() {
         return messageService;
+    }
+
+    public CleanupTrashVault trashVault() {
+        return trashVault;
+    }
+
+    public ItemCleanupService itemCleanupService() {
+        return itemCleanupService;
     }
 
     public long elapsedMonotonicMillis() {

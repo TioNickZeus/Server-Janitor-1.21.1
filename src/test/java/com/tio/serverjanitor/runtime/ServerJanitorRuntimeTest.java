@@ -18,6 +18,9 @@ import com.tio.serverjanitor.config.ConfigSnapshot.VillagerLimitMode;
 import com.tio.serverjanitor.lang.LangRepository;
 import com.tio.serverjanitor.util.TimeSource;
 
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
 final class ServerJanitorRuntimeTest {
 
     @Test
@@ -49,9 +52,18 @@ final class ServerJanitorRuntimeTest {
         assertEquals("pt_br", runtime.langRepository().activeLanguage());
         assertTrue(runtime.messageService().format("serverjanitor.error.no_permission").getString().contains("permissão"));
 
-        // Close prevents further ticking and leaves fresh runtime isolated
+        // Trash vault and item cleanup service are wired per runtime
+        runtime.trashVault().replaceContents(
+                List.of(new ItemStack(Items.DIAMOND, 4)),
+                runtime.config().trashVault());
+        assertFalse(runtime.trashVault().isEmpty());
+        assertTrue(runtime.itemCleanupService().isScheduledCleanupEnabled());
+        assertTrue(runtime.itemCleanupService().secondsUntilNextSweep() < 300);
+
+        // Close prevents further ticking, clears ephemeral trash vault, and leaves fresh runtime isolated
         runtime.close();
         assertTrue(runtime.isClosed());
+        assertTrue(runtime.trashVault().isEmpty());
         clock.addAndGet(50L);
         runtime.onServerTick();
         assertEquals(2L, runtime.tickCount());
@@ -64,6 +76,8 @@ final class ServerJanitorRuntimeTest {
         assertEquals(0L, secondWorldRuntime.tickCount());
         assertEquals(0L, secondWorldRuntime.elapsedMonotonicMillis());
         assertEquals("en_us", secondWorldRuntime.langRepository().activeLanguage());
+        assertTrue(secondWorldRuntime.trashVault().isEmpty());
+        assertEquals(300, secondWorldRuntime.itemCleanupService().secondsUntilNextSweep());
         secondWorldRuntime.close();
     }
 
