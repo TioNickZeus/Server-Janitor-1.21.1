@@ -6,5 +6,16 @@
   "serverjanitor.command.next.disabled": "&7A limpeza agendada de itens está desativada no momento.",
   "serverjanitor.cleanup.items.warning": "&eLimpeza de itens do chão em &c{seconds}s&e! Recolha seus itens dropados.",
   "serverjanitor.cleanup.items.completed": "&aRemovidas &f{count} &apilhas de itens do chão ({saved} salvas na lixeira).",
-  "serverjanitor.trash.title": "&6Server Janitor — Lixeira"
+  "serverjanitor.cleanup.entities.completed": "&aRemovidas &f{count} &aentidades da lista permitida.",
+  "serverjanitor.trash.title": "&6Server Janitor — Lixeira",
+  "serverjanitor.alert.button.teleport": "&b[Teleportar]",
+  "serverjanitor.alert.button.teleport.hover": "&7Clique para teleportar até &f{dim} &7({x}, {y}, {z}) &7e confirmar o alerta.",
+  "serverjanitor.alert.button.clean_chunk": "&e[Limpar Chunk]",
+  "serverjanitor.alert.button.clean_chunk.hover": "&7Clique para preencher o comando de limpeza de &f{type} &7na chunk ({cx}, {cz}).",
+  "serverjanitor.alert.hotspot": "&6Foco de lag detectado em &f{dim} &7chunk ({cx}, {cz}): &c{count} &6entidades (maior: &f{type} &7x{type_count}&6) {teleport} {clean_chunk}",
+  "serverjanitor.emergency.selective.completed": "&eLimpeza emergencial seletiva removeu &f{count} &epilhas dominantes de itens do chão.",
+  "serverjanitor.emergency.escalation.hotspot": "&c&lEmergência de Lag! &eMSPT: &c{mspt}ms &7| &eItens no chão: &f{items} &7| &eFallback em &c{seconds}s&e. Maior foco: &f{dim} &7({cx}, {cz}) &f{type} &7x{type_count} {teleport} {clean_chunk}",
+  "serverjanitor.emergency.escalation.generic": "&c&lEmergência de Lag! &eMSPT: &c{mspt}ms &7| &eItens no chão: &f{items} &7| &eFallback automático em &c{seconds}s &7(use &f/janitor ack &7para adiar).",
+  "serverjanitor.emergency.fallback.completed": "&6Fallback emergencial concluído: removidos &f{items} &6itens ({saved} salvos na lixeira), &f{entities} &6entidades permitidas e &f{trimmed} &6entidades excedentes por chunk.",
+  "serverjanitor.emergency.antiloop.warning": "&cMSPT crítico (&f{mspt}ms&c) persistiu após o fallback emergencial remover apenas &f{removed} &centidades/itens. Pausando fallback automático por &f{seconds}s&c; investigação manual necessária."
 }

@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Phase 3 — Entity Cleanup, Lag Monitor & Strategy B Escalation**:
+  - `EntityCleanupService`: periodic and on-demand cleanup over the 17-mob default whitelist (excluding `zombie_villager` and `ghast`), manual chunk cleanup (`/janitor clean chunk` backend), Strategy B same-type per-chunk cap (`100 -> 30` oldest entities), and strict inviolable protections (`Player`, `ItemEntity`, `#c:bosses`, custom names, tamed animals/horses, player vehicles/passengers, `neverRemoveEntities`, and `PersistenceRequired`).
+  - `LagMonitorService`: spaced hotspot scans (`scanIntervalSeconds`) reading native `MinecraftServer#getAverageTickTimeNanos()`, counting `ItemEntity` stacks, and aggregating all loaded non-player entities by `(Dimension, ChunkPos)` and `EntityType` without forcing chunk loads.
+  - `StaffAlertService`: OP (`level >= 2`) hotspot and emergency escalation alerts with clickable `[Teleport]` (`RUN_COMMAND`) and `[Clean Chunk]` (`SUGGEST_COMMAND`) components, localized tooltips, and per-chunk/global cooldowns.
+  - `EmergencyCoordinator`: sustained MSPT and item-overload state machine (`NORMAL` -> selective dominant cleanup -> `PENDING_FALLBACK` -> `STAFF_ACKNOWLEDGED` / 60s Strategy B fallback -> `COOLDOWN` / exponential `ANTI_LOOP_BACKOFF`), wired into `ServerJanitorRuntime` under `SafeExecution`.
+  - Added `MessageService` `Component`-based clickable button overloads, 11 new `en_us.json` / `pt_br.json` localization keys, `EntityCleanupServiceTest`, `LagMonitorServiceTest`, `StaffAlertServiceTest`, `EmergencyCoordinatorTest`, and expanded `MessageServiceTest` and `ServerJanitorRuntimeTest`.
 - **Phase 2 — Item Cleanup, Protection & Trash Vault**:
   - `CleanupTrashVault`: ephemeral 54-slot RAM container (`SimpleContainer`) scoped per `ServerJanitorRuntime`, atomic stack merging/replacement, `trashIgnoredItems` filtering, clean 54-slot overflow handling, and vanilla 6-row `ChestMenu` (`SimpleMenuProvider`) for OPs (`level >= 2`).
   - `ItemCleanupService`: monotonic real-time countdown scheduler with clamped tick deltas and warning broadcasts, `minItemAgeSeconds` and `age < 0` immortal/display item immunity, `protectedItems` (`ResourceMatcher`), custom name / enchanted (including `STORED_ENCHANTMENTS`) / non-empty container & bundle protections, selective dominant item cleanup (`findDominantKeys`), and `ignoredDimensions` support.

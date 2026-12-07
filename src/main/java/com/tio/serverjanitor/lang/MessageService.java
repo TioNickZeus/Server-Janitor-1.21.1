@@ -4,6 +4,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.tio.serverjanitor.ServerJanitor;
 import com.tio.serverjanitor.config.ConfigSnapshot;
 import com.tio.serverjanitor.config.ConfigSnapshot.BroadcastChannel;
@@ -121,24 +123,44 @@ public final class MessageService {
     }
 
     public MutableComponent clickableRunCommand(String rawLabel, String command, String rawHover) {
-        return clickable(rawLabel, ClickEvent.Action.RUN_COMMAND, command, rawHover);
+        Component hover = (rawHover == null || rawHover.isEmpty())
+                ? null
+                : parseLegacyFormatting(rawHover);
+        return clickableRunCommand(parseLegacyFormatting(rawLabel), command, hover);
+    }
+
+    public MutableComponent clickableRunCommand(
+            Component label,
+            String command,
+            @Nullable Component hover) {
+        return clickable(label, ClickEvent.Action.RUN_COMMAND, command, hover);
     }
 
     public MutableComponent clickableSuggestCommand(String rawLabel, String command, String rawHover) {
-        return clickable(rawLabel, ClickEvent.Action.SUGGEST_COMMAND, command, rawHover);
+        Component hover = (rawHover == null || rawHover.isEmpty())
+                ? null
+                : parseLegacyFormatting(rawHover);
+        return clickableSuggestCommand(parseLegacyFormatting(rawLabel), command, hover);
+    }
+
+    public MutableComponent clickableSuggestCommand(
+            Component label,
+            String command,
+            @Nullable Component hover) {
+        return clickable(label, ClickEvent.Action.SUGGEST_COMMAND, command, hover);
     }
 
     private MutableComponent clickable(
-            String rawLabel,
+            Component label,
             ClickEvent.Action action,
             String command,
-            String rawHover) {
-        MutableComponent label = parseLegacyFormatting(rawLabel);
-        HoverEvent hoverEvent = (rawHover == null || rawHover.isEmpty())
+            @Nullable Component hover) {
+        MutableComponent baseLabel = Objects.requireNonNull(label, "label").copy();
+        HoverEvent hoverEvent = hover == null
                 ? null
-                : new HoverEvent(HoverEvent.Action.SHOW_TEXT, parseLegacyFormatting(rawHover));
+                : new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover.copy());
         ClickEvent clickEvent = new ClickEvent(action, Objects.requireNonNull(command, "command"));
-        return label.withStyle(style -> {
+        return baseLabel.withStyle(style -> {
             Style updated = style.withClickEvent(clickEvent);
             return hoverEvent != null ? updated.withHoverEvent(hoverEvent) : updated;
         });
