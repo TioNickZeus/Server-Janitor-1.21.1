@@ -26,12 +26,12 @@
 - [x] `CleanupTrashVault` (54-slot ephemeral RAM container, `trashIgnoredItems` filtering, vanilla `ChestMenu.sixRows` for OPs)
 - [x] Unit tests for protection rules, countdown scheduling, and trash vault overflow/filtering
 
-## Phase 3 — Entity Cleanup, Lag Monitor & Strategy B Escalation (`v1.0`)
-- [ ] `EntityCleanupService` (17-mob default vanilla whitelist, inviolable protection rules, per-chunk cleanup)
-- [ ] `LagMonitorService` (native MSPT reading, `ItemEntity` stack counter, all-entity `(Dimension, ChunkPos)` + `EntityType` hotspot scanner)
-- [ ] `StaffAlertService` (OP `level >= 2` alerts with clickable `[Teleport]` `RUN_COMMAND` and `[Clean Chunk]` `SUGGEST_COMMAND`)
-- [ ] `EmergencyCoordinator` (selective dominant-item cleanup -> OP alert -> 60s Strategy B fallback with `staffAck`, optional chunk cap `100 -> 30`, and anti-loop backoff)
-- [ ] Comprehensive state-machine unit tests with fake `TimeSource`
+## Phase 3 — Entity Cleanup, Lag Monitor & Strategy B Escalation (`[Done]`)
+- [x] `EntityCleanupService` (17-mob default vanilla whitelist, inviolable protection rules, per-chunk cleanup)
+- [x] `LagMonitorService` (native MSPT reading, `ItemEntity` stack counter, all-entity `(Dimension, ChunkPos)` + `EntityType` hotspot scanner)
+- [x] `StaffAlertService` (OP `level >= 2` alerts with clickable `[Teleport]` `RUN_COMMAND` and `[Clean Chunk]` `SUGGEST_COMMAND`)
+- [x] `EmergencyCoordinator` (selective dominant-item cleanup -> OP alert -> 60s Strategy B fallback with `staffAck`, optional chunk cap `100 -> 30`, and anti-loop backoff)
+- [x] Comprehensive state-machine unit tests with fake `TimeSource`
 
 ## Phase 4 — Villager Limit, Commands & Hardening (`v1.0`)
 - [ ] `VillagerLimitService` & `VillagerLimitEventHandler` (Prevent-Only, opt-in `enabled = false`, `RADIUS` 20/32 blocks & `CHUNK` modes, `loadedFromDisk()` + natural worldgen guards)

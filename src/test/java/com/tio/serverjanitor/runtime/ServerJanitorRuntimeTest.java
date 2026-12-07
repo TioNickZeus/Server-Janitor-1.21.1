@@ -16,6 +16,8 @@ import com.tio.serverjanitor.config.ConfigSnapshot;
 import com.tio.serverjanitor.config.ConfigSnapshot.BroadcastChannel;
 import com.tio.serverjanitor.config.ConfigSnapshot.VillagerLimitMode;
 import com.tio.serverjanitor.lang.LangRepository;
+import com.tio.serverjanitor.monitor.EmergencyCoordinator.EmergencyState;
+import com.tio.serverjanitor.monitor.LagMonitorService.LagSnapshot;
 import com.tio.serverjanitor.util.TimeSource;
 
 import net.minecraft.world.item.ItemStack;
@@ -59,14 +61,27 @@ final class ServerJanitorRuntimeTest {
         assertFalse(runtime.trashVault().isEmpty());
         assertTrue(runtime.itemCleanupService().isScheduledCleanupEnabled());
         assertTrue(runtime.itemCleanupService().secondsUntilNextSweep() < 300);
+        assertTrue(runtime.entityCleanupService().isScheduledCleanupEnabled());
+        assertTrue(runtime.entityCleanupService().secondsUntilNextSweep() < 600);
+        assertEquals(EmergencyState.NORMAL, runtime.emergencyCoordinator().state());
+
+        // Advance 4 more seconds so the 5-second LagMonitorService scan interval completes
+        for (int i = 0; i < 4; i++) {
+            clock.addAndGet(1_000L);
+            runtime.onServerTick();
+        }
+        assertEquals(5_050L, runtime.lagMonitorService().latestSnapshot().capturedAtMillis());
 
         // Close prevents further ticking, clears ephemeral trash vault, and leaves fresh runtime isolated
         runtime.close();
         assertTrue(runtime.isClosed());
         assertTrue(runtime.trashVault().isEmpty());
+        assertEquals(LagSnapshot.EMPTY, runtime.lagMonitorService().latestSnapshot());
+        assertEquals(600, runtime.entityCleanupService().secondsUntilNextSweep());
+        assertEquals(EmergencyState.NORMAL, runtime.emergencyCoordinator().state());
         clock.addAndGet(50L);
         runtime.onServerTick();
-        assertEquals(2L, runtime.tickCount());
+        assertEquals(6L, runtime.tickCount());
 
         ServerJanitorRuntime secondWorldRuntime = new ServerJanitorRuntime(
                 null,
@@ -78,6 +93,8 @@ final class ServerJanitorRuntimeTest {
         assertEquals("en_us", secondWorldRuntime.langRepository().activeLanguage());
         assertTrue(secondWorldRuntime.trashVault().isEmpty());
         assertEquals(300, secondWorldRuntime.itemCleanupService().secondsUntilNextSweep());
+        assertEquals(600, secondWorldRuntime.entityCleanupService().secondsUntilNextSweep());
+        assertEquals(LagSnapshot.EMPTY, secondWorldRuntime.lagMonitorService().latestSnapshot());
         secondWorldRuntime.close();
     }
 

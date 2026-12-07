@@ -6,5 +6,16 @@
   "serverjanitor.command.next.disabled": "&7Scheduled item cleanup is currently disabled.",
   "serverjanitor.cleanup.items.warning": "&eGround item cleanup in &c{seconds}s&e! Pick up any dropped items.",
   "serverjanitor.cleanup.items.completed": "&aRemoved &f{count} &aground item stacks ({saved} saved to trash vault).",
-  "serverjanitor.trash.title": "&6Server Janitor — Trash Vault"
+  "serverjanitor.cleanup.entities.completed": "&aRemoved &f{count} &awhitelisted entities.",
+  "serverjanitor.trash.title": "&6Server Janitor — Trash Vault",
+  "serverjanitor.alert.button.teleport": "&b[Teleport]",
+  "serverjanitor.alert.button.teleport.hover": "&7Click to teleport to &f{dim} &7({x}, {y}, {z}) &7and acknowledge alerts.",
+  "serverjanitor.alert.button.clean_chunk": "&e[Clean Chunk]",
+  "serverjanitor.alert.button.clean_chunk.hover": "&7Click to pre-fill cleanup command for &f{type} &7in chunk ({cx}, {cz}).",
+  "serverjanitor.alert.hotspot": "&6Hotspot detected in &f{dim} &7chunk ({cx}, {cz}): &c{count} &6entities (top: &f{type} &7x{type_count}&6) {teleport} {clean_chunk}",
+  "serverjanitor.emergency.selective.completed": "&eEmergency selective cleanup removed &f{count} &edominant ground item stacks.",
+  "serverjanitor.emergency.escalation.hotspot": "&c&lLag Emergency! &eMSPT: &c{mspt}ms &7| &eGround items: &f{items} &7| &eFallback in &c{seconds}s&e. Top hotspot: &f{dim} &7({cx}, {cz}) &f{type} &7x{type_count} {teleport} {clean_chunk}",
+  "serverjanitor.emergency.escalation.generic": "&c&lLag Emergency! &eMSPT: &c{mspt}ms &7| &eGround items: &f{items} &7| &eAutomatic fallback in &c{seconds}s &7(run &f/janitor ack &7to extend).",
+  "serverjanitor.emergency.fallback.completed": "&6Emergency fallback completed: removed &f{items} &6items ({saved} saved to trash vault), &f{entities} &6whitelisted entities, and &f{trimmed} &6chunk-cap excess entities.",
+  "serverjanitor.emergency.antiloop.warning": "&cCritical MSPT (&f{mspt}ms&c) persisted after emergency fallback removed only &f{removed} &centities/items. Pausing auto-fallback for &f{seconds}s&c; manual investigation required."
 }

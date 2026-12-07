@@ -91,5 +91,22 @@ final class MessageServiceTest {
         ClickEvent suggest = cleanButton.getStyle().getClickEvent();
         assertNotNull(suggest);
         assertEquals(ClickEvent.Action.SUGGEST_COMMAND, suggest.getAction());
+
+        MutableComponent componentRun = service.clickableRunCommand(
+                Component.literal("[Action]"),
+                "/janitor ack",
+                Component.literal("Acknowledge"));
+        assertEquals("[Action]", componentRun.getString());
+        assertEquals(ClickEvent.Action.RUN_COMMAND, componentRun.getStyle().getClickEvent().getAction());
+        assertEquals("/janitor ack", componentRun.getStyle().getClickEvent().getValue());
+        assertEquals("Acknowledge", componentRun.getStyle().getHoverEvent().getValue(HoverEvent.Action.SHOW_TEXT).getString());
+
+        MutableComponent componentSuggest = service.clickableSuggestCommand(
+                Component.literal("[Suggest]"),
+                "/janitor clean items",
+                null);
+        assertEquals("[Suggest]", componentSuggest.getString());
+        assertEquals(ClickEvent.Action.SUGGEST_COMMAND, componentSuggest.getStyle().getClickEvent().getAction());
+        assertNull(componentSuggest.getStyle().getHoverEvent());
     }
 }

@@ -2,7 +2,7 @@
 
 > **Single Source of Truth (SSOT)** for Server Janitor's technical architecture and design decisions.  
 > Every AI agent, contributor, or maintainer must read this document (and [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md)) before modifying code.  
-> **Last updated**: December 2026 — Phase 2 (Item Cleanup, Protection & Trash Vault)
+> **Last updated**: December 2026 — Phase 3 (Entity Cleanup, Lag Monitor & Strategy B Escalation)
 
 ---
 
@@ -30,7 +30,7 @@ Every subsystem in this document carries an explicit status tag to prevent doc-c
 
 ## 2. Package Map & Side Distribution
 
-### Current (`[Wired]` in Phases 0–2)
+### Current (`[Wired]` in Phases 0–3)
 ```text
 com.tio.serverjanitor/
 ├── ServerJanitor.java                  <- [Wired] @Mod entrypoint (COMMON config + lifecycle listeners)
@@ -42,8 +42,13 @@ com.tio.serverjanitor/
 │   ├── ConfigSnapshot.java             <- [Wired] Immutable pre-compiled record (ModConfigEvent)
 │   └── ResourceMatcher.java            <- [Wired] Generic matcher (id, modid:*, #tag)
 ├── cleanup/
-│   ├── ItemCleanupService.java         <- [Wired] Scheduled & dominant item cleanup + protection filters
-│   └── CleanupTrashVault.java          <- [Wired] Ephemeral 54-slot RAM vault + vanilla ChestMenu for OPs
+│   ├── ItemCleanupService.java         <- [Wired] Scheduled, selective & fallback item cleanup + protection filters
+│   ├── CleanupTrashVault.java          <- [Wired] Ephemeral 54-slot RAM vault + vanilla ChestMenu for OPs
+│   └── EntityCleanupService.java       <- [Wired] Whitelisted hostile cleanup, chunk cleanup, Strategy B cap
+├── monitor/
+│   ├── LagMonitorService.java          <- [Wired] Native MSPT, item counts, per-chunk/type hotspot scans
+│   ├── EmergencyCoordinator.java       <- [Wired] State machine: Selective -> Staff Alert -> 60s Fallback + Ack + Anti-Loop
+│   └── StaffAlertService.java          <- [Wired] OP (>= 2) alerts with [Teleport] and [Clean Chunk] buttons
 ├── lang/
 │   ├── LangRepository.java             <- [Wired] config/serverjanitor/lang/*.json extraction/merge
 │   └── MessageService.java             <- [Wired] Server-side '&' colors, placeholders, clickable components
@@ -61,14 +66,13 @@ src/test/java/com/tio/serverjanitor/
 │   └── TranslationParityGuardrailTest.java <- [Wired] Enforces en_us/pt_br key & placeholder parity
 ├── util/                               <- [Wired] TimeSourceTest, SafeExecutionTest
 ├── config/                             <- [Wired] ResourceMatcherTest, ConfigSnapshotTest, JanitorConfigSpecTest
-├── cleanup/                            <- [Wired] CleanupTrashVaultTest, ItemCleanupServiceTest
+├── cleanup/                            <- [Wired] CleanupTrashVaultTest, ItemCleanupServiceTest, EntityCleanupServiceTest
+├── monitor/                            <- [Wired] LagMonitorServiceTest, StaffAlertServiceTest, EmergencyCoordinatorTest
 ├── lang/                               <- [Wired] LangRepositoryTest, MessageServiceTest
 └── runtime/                            <- [Wired] ServerJanitorRuntimeTest
 ```
 
-### Target Feature-Sliced Layout (`[Planned]` Phases 3–4)
-- `cleanup/`: `EntityCleanupService`.
-- `monitor/`: `LagMonitorService`, `EmergencyCoordinator`, `StaffAlertService`.
+### Target Feature-Sliced Layout (`[Planned]` Phase 4)
 - `villager/`: `VillagerLimitService`, `VillagerLimitEventHandler`.
 - `command/`: `JanitorCommand` (`/janitor`).
 - Reserved for v2+: `container/` and `compat/` (do not create empty packages in v1).
@@ -96,7 +100,7 @@ src/test/java/com/tio/serverjanitor/
 5. **Scheduled Item Cleanup, Protection & Trash Vault (`cleanup/`) `[Wired]`**:
    - Iterates loaded `ItemEntity`s via `ServerLevel#getEntities(EntityType.ITEM, ...)` (never loads chunks). Skips `age < 0` immortal/display items, items younger than `minItemAgeSeconds`, and items matching `protectedItems`, custom names, enchantments, or non-empty containers.
    - Non-ignored removed items (`!trashIgnoredItems`) are captured in `CleanupTrashVault` (54-slot ephemeral RAM buffer replaced on the next sweep, viewable by OP `level >= 2` via `/janitor trash` using vanilla `ChestMenu.sixRows`).
-6. **Entity Cleanup, Hotspot Detection & Strategy B Emergency Escalation (`cleanup/`, `monitor/`) `[Planned]`**:
+6. **Entity Cleanup, Hotspot Detection & Strategy B Emergency Escalation (`cleanup/`, `monitor/`) `[Wired]`**:
    - Periodic and on-demand cleanup uses an explicit whitelist of 17 spawn-heavy vanilla hostile mobs (excluding `zombie_villager` and `ghast`).
    - `LagMonitorService` reads native `MinecraftServer#getAverageTickTimeNanos()`, counts `ItemEntity` stacks (`> 500`), and scans all loaded entities per `(Dimension, ChunkPos)` and `EntityType<?>`.
    - Dominant items trigger selective emergency cleanup; unresolved critical MSPT alerts OPs (`level >= 2`) with `[Teleport]` (`RUN_COMMAND` -> `/janitor tp ...`, activating `staffAck`) and `[Clean Chunk]` (`SUGGEST_COMMAND` -> `/janitor clean chunk ...`).

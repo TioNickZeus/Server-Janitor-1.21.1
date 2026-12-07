@@ -7,10 +7,14 @@ import org.jetbrains.annotations.Nullable;
 
 import com.tio.serverjanitor.ServerJanitor;
 import com.tio.serverjanitor.cleanup.CleanupTrashVault;
+import com.tio.serverjanitor.cleanup.EntityCleanupService;
 import com.tio.serverjanitor.cleanup.ItemCleanupService;
 import com.tio.serverjanitor.config.ConfigSnapshot;
 import com.tio.serverjanitor.lang.LangRepository;
 import com.tio.serverjanitor.lang.MessageService;
+import com.tio.serverjanitor.monitor.EmergencyCoordinator;
+import com.tio.serverjanitor.monitor.LagMonitorService;
+import com.tio.serverjanitor.monitor.StaffAlertService;
 import com.tio.serverjanitor.util.SafeExecution;
 import com.tio.serverjanitor.util.TimeSource;
 
@@ -32,6 +36,10 @@ public final class ServerJanitorRuntime implements AutoCloseable {
     private final MessageService messageService;
     private final CleanupTrashVault trashVault;
     private final ItemCleanupService itemCleanupService;
+    private final EntityCleanupService entityCleanupService;
+    private final LagMonitorService lagMonitorService;
+    private final StaffAlertService staffAlertService;
+    private final EmergencyCoordinator emergencyCoordinator;
 
     private long lastTickMillis;
     private long elapsedMonotonicMillis;
@@ -54,6 +62,19 @@ public final class ServerJanitorRuntime implements AutoCloseable {
                 this.configSupplier,
                 this.trashVault,
                 this.messageService);
+        this.entityCleanupService = new EntityCleanupService(
+                this.configSupplier,
+                this.messageService);
+        this.lagMonitorService = new LagMonitorService(this.configSupplier);
+        this.staffAlertService = new StaffAlertService(
+                this.configSupplier,
+                this.messageService);
+        this.emergencyCoordinator = new EmergencyCoordinator(
+                this.configSupplier,
+                this.itemCleanupService,
+                this.entityCleanupService,
+                this.lagMonitorService,
+                this.staffAlertService);
         this.lastTickMillis = this.timeSource.millis();
         this.langRepository.reload(config().general().language());
     }
@@ -75,6 +96,17 @@ public final class ServerJanitorRuntime implements AutoCloseable {
         }, 0L);
 
         safeExecution.run("item_cleanup_tick", () -> itemCleanupService.tick(server, delta));
+        safeExecution.run("entity_cleanup_tick", () -> entityCleanupService.tick(server, delta));
+        safeExecution.run("staff_alert_clock", () -> staffAlertService.advanceClock(delta));
+
+        LagMonitorService.LagSnapshot freshScan = safeExecution.call(
+                "lag_monitor_tick",
+                () -> lagMonitorService.tick(server, delta).orElse(null),
+                null);
+        if (freshScan != null) {
+            safeExecution.run("staff_alert_tick", () -> staffAlertService.processHotspots(server, freshScan));
+        }
+        safeExecution.run("emergency_tick", () -> emergencyCoordinator.tick(server, delta, freshScan));
     }
 
     /**
@@ -99,6 +131,10 @@ public final class ServerJanitorRuntime implements AutoCloseable {
             langRepository.reload(targetLanguage);
         }
         itemCleanupService.onConfigReloaded(snapshot);
+        entityCleanupService.onConfigReloaded(snapshot);
+        lagMonitorService.onConfigReloaded(snapshot);
+        staffAlertService.onConfigReloaded(snapshot);
+        emergencyCoordinator.onConfigReloaded(snapshot);
         if (!snapshot.trashVault().enabled()) {
             trashVault.clear();
         }
@@ -119,6 +155,10 @@ public final class ServerJanitorRuntime implements AutoCloseable {
         closed = true;
         trashVault.clear();
         itemCleanupService.resetSchedule();
+        entityCleanupService.resetSchedule();
+        lagMonitorService.reset();
+        staffAlertService.reset();
+        emergencyCoordinator.reset();
         safeExecution.clearRateLimitState();
     }
 
@@ -158,6 +198,22 @@ public final class ServerJanitorRuntime implements AutoCloseable {
 
     public ItemCleanupService itemCleanupService() {
         return itemCleanupService;
+    }
+
+    public EntityCleanupService entityCleanupService() {
+        return entityCleanupService;
+    }
+
+    public LagMonitorService lagMonitorService() {
+        return lagMonitorService;
+    }
+
+    public StaffAlertService staffAlertService() {
+        return staffAlertService;
+    }
+
+    public EmergencyCoordinator emergencyCoordinator() {
+        return emergencyCoordinator;
     }
 
     public long elapsedMonotonicMillis() {
