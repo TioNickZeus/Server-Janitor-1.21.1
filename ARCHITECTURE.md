@@ -2,7 +2,7 @@
 
 > **Single Source of Truth (SSOT)** for Server Janitor's technical architecture and design decisions.  
 > Every AI agent, contributor, or maintainer must read this document (and [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md)) before modifying code.  
-> **Last updated**: December 2026 — Phase 3 (Entity Cleanup, Lag Monitor & Strategy B Escalation)
+> **Last updated**: December 2026 — Phase 4 (Villager Limit, Commands & Hardening)
 
 ---
 
@@ -30,10 +30,10 @@ Every subsystem in this document carries an explicit status tag to prevent doc-c
 
 ## 2. Package Map & Side Distribution
 
-### Current (`[Wired]` in Phases 0–3)
+### Current (`[Wired]` in Phases 0–4)
 ```text
 com.tio.serverjanitor/
-├── ServerJanitor.java                  <- [Wired] @Mod entrypoint (COMMON config + lifecycle listeners)
+├── ServerJanitor.java                  <- [Wired] @Mod entrypoint (COMMON config + lifecycle/villager/command listeners)
 ├── runtime/
 │   ├── ServerJanitorRuntime.java       <- [Wired] Per-MinecraftServer container (no static singletons)
 │   └── ServerLifecycleHandler.java     <- [Wired] ServerAboutToStart / Tick / Stopping / Stopped
@@ -49,6 +49,11 @@ com.tio.serverjanitor/
 │   ├── LagMonitorService.java          <- [Wired] Native MSPT, item counts, per-chunk/type hotspot scans
 │   ├── EmergencyCoordinator.java       <- [Wired] State machine: Selective -> Staff Alert -> 60s Fallback + Ack + Anti-Loop
 │   └── StaffAlertService.java          <- [Wired] OP (>= 2) alerts with [Teleport] and [Clean Chunk] buttons
+├── villager/
+│   ├── VillagerLimitService.java       <- [Wired] Prevent-only villager density limiter (RADIUS / CHUNK) + travel exemptions
+│   └── VillagerLimitEventHandler.java  <- [Wired] BabyEntitySpawn, LivingConversion.Pre, FinalizeSpawn, TravelToDimension, EntityJoinLevel
+├── command/
+│   └── JanitorCommand.java             <- [Wired] Brigadier /janitor command tree
 ├── lang/
 │   ├── LangRepository.java             <- [Wired] config/serverjanitor/lang/*.json extraction/merge
 │   └── MessageService.java             <- [Wired] Server-side '&' colors, placeholders, clickable components
@@ -57,8 +62,8 @@ com.tio.serverjanitor/
     └── TimeSource.java                 <- [Wired] Injectable monotonic clock with delta clamping
 
 src/main/resources/assets/serverjanitor/lang/
-├── en_us.json                          <- [Wired] Base English localization keys
-└── pt_br.json                          <- [Wired] Base Brazilian Portuguese localization keys
+├── en_us.json                          <- [Wired] Complete English localization keys
+└── pt_br.json                          <- [Wired] Complete Brazilian Portuguese localization keys
 
 src/test/java/com/tio/serverjanitor/
 ├── guardrail/
@@ -68,13 +73,13 @@ src/test/java/com/tio/serverjanitor/
 ├── config/                             <- [Wired] ResourceMatcherTest, ConfigSnapshotTest, JanitorConfigSpecTest
 ├── cleanup/                            <- [Wired] CleanupTrashVaultTest, ItemCleanupServiceTest, EntityCleanupServiceTest
 ├── monitor/                            <- [Wired] LagMonitorServiceTest, StaffAlertServiceTest, EmergencyCoordinatorTest
+├── villager/                           <- [Wired] VillagerLimitServiceTest
+├── command/                            <- [Wired] JanitorCommandTest
 ├── lang/                               <- [Wired] LangRepositoryTest, MessageServiceTest
 └── runtime/                            <- [Wired] ServerJanitorRuntimeTest
 ```
 
-### Target Feature-Sliced Layout (`[Planned]` Phase 4)
-- `villager/`: `VillagerLimitService`, `VillagerLimitEventHandler`.
-- `command/`: `JanitorCommand` (`/janitor`).
+### Target Future Layout (`[Planned]` v2.0+)
 - Reserved for v2+: `container/` and `compat/` (do not create empty packages in v1).
 
 ### Side Distribution Rules
@@ -105,9 +110,9 @@ src/test/java/com/tio/serverjanitor/
    - `LagMonitorService` reads native `MinecraftServer#getAverageTickTimeNanos()`, counts `ItemEntity` stacks (`> 500`), and scans all loaded entities per `(Dimension, ChunkPos)` and `EntityType<?>`.
    - Dominant items trigger selective emergency cleanup; unresolved critical MSPT alerts OPs (`level >= 2`) with `[Teleport]` (`RUN_COMMAND` -> `/janitor tp ...`, activating `staffAck`) and `[Clean Chunk]` (`SUGGEST_COMMAND` -> `/janitor clean chunk ...`).
    - If no OP responds within `fallbackDelaySeconds` (60s), Strategy B runs: non-protected items -> whitelisted entities -> optional per-chunk hard cap (`> 100` trimmed to `30`) while respecting the inviolable entity protection list, plus anti-loop backoff.
-7. **Villager Limit (`villager/`) `[Planned]`**:
-   - Prevent-only (`enabled = false` by default, `RADIUS` 20 per 32 blocks or `CHUNK`), intercepting `BabyEntitySpawnEvent`, `LivingConversionEvent.Pre`, and new non-disk spawns while allowing natural worldgen.
-8. **Commands (`/janitor`) (`command/`) `[Planned]`**:
+7. **Villager Limit (`villager/`) `[Wired]`**:
+   - Prevent-only (`enabled = false` by default, `RADIUS` 20 per 32 blocks or `CHUNK`), intercepting `BabyEntitySpawnEvent`, `LivingConversionEvent.Pre` (with 200-tick conversion retry backoff), `FinalizeSpawnEvent` (deferring `BREEDING` to join), `EntityTravelToDimensionEvent` (exempting portal transfers), and non-disk `EntityJoinLevelEvent` while allowing natural worldgen.
+8. **Commands (`/janitor`) (`command/`) `[Wired]`**:
    - Public (`level >= 0`): `/janitor next`.
    - Staff (`level >= 2`): `status`, `inspect`, `clean items|entities|chunk`, `trash`, `protect add|remove|list`, `tp`, `ack`, `reload`.
 9. **Container Break Protection (`container/`, `compat/`) `[Planned — v2.0]`**:
