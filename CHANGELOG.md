@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Phase 2 — Item Cleanup, Protection & Trash Vault**:
+  - `CleanupTrashVault`: ephemeral 54-slot RAM container (`SimpleContainer`) scoped per `ServerJanitorRuntime`, atomic stack merging/replacement, `trashIgnoredItems` filtering, clean 54-slot overflow handling, and vanilla 6-row `ChestMenu` (`SimpleMenuProvider`) for OPs (`level >= 2`).
+  - `ItemCleanupService`: monotonic real-time countdown scheduler with clamped tick deltas and warning broadcasts, `minItemAgeSeconds` and `age < 0` immortal/display item immunity, `protectedItems` (`ResourceMatcher`), custom name / enchanted (including `STORED_ENCHANTMENTS`) / non-empty container & bundle protections, selective dominant item cleanup (`findDominantKeys`), and `ignoredDimensions` support.
+  - Wired `CleanupTrashVault` and `ItemCleanupService` into `ServerJanitorRuntime` tick, config reload, and shutdown cleanup lifecycles, plus `serverjanitor.trash.title` localization in `en_us.json` and `pt_br.json`.
+  - Added `CleanupTrashVaultTest`, `ItemCleanupServiceTest`, and expanded `ServerJanitorRuntimeTest`.
 - **Phase 1 — Core Foundations**:
   - `TimeSource` injectable monotonic clock (`Util::getMillis`) with single-tick delta clamping and `SafeExecution` instance-scoped exception guard with rate-limited logging.
   - `ResourceMatcher<T>` pre-compiled matcher supporting exact IDs, `modid:*` wildcards, and `#tag` (including NeoForge `c:` common tags).

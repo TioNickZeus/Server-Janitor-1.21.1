@@ -2,7 +2,7 @@
 
 > **Single Source of Truth (SSOT)** for Server Janitor's technical architecture and design decisions.  
 > Every AI agent, contributor, or maintainer must read this document (and [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md)) before modifying code.  
-> **Last updated**: December 2026 — Phase 1 (Core Foundations)
+> **Last updated**: December 2026 — Phase 2 (Item Cleanup, Protection & Trash Vault)
 
 ---
 
@@ -30,7 +30,7 @@ Every subsystem in this document carries an explicit status tag to prevent doc-c
 
 ## 2. Package Map & Side Distribution
 
-### Current (`[Wired]` in Phases 0–1)
+### Current (`[Wired]` in Phases 0–2)
 ```text
 com.tio.serverjanitor/
 ├── ServerJanitor.java                  <- [Wired] @Mod entrypoint (COMMON config + lifecycle listeners)
@@ -41,6 +41,9 @@ com.tio.serverjanitor/
 │   ├── JanitorConfig.java              <- [Wired] ModConfigSpec.Type.COMMON + safe protect-list mutation
 │   ├── ConfigSnapshot.java             <- [Wired] Immutable pre-compiled record (ModConfigEvent)
 │   └── ResourceMatcher.java            <- [Wired] Generic matcher (id, modid:*, #tag)
+├── cleanup/
+│   ├── ItemCleanupService.java         <- [Wired] Scheduled & dominant item cleanup + protection filters
+│   └── CleanupTrashVault.java          <- [Wired] Ephemeral 54-slot RAM vault + vanilla ChestMenu for OPs
 ├── lang/
 │   ├── LangRepository.java             <- [Wired] config/serverjanitor/lang/*.json extraction/merge
 │   └── MessageService.java             <- [Wired] Server-side '&' colors, placeholders, clickable components
@@ -58,12 +61,13 @@ src/test/java/com/tio/serverjanitor/
 │   └── TranslationParityGuardrailTest.java <- [Wired] Enforces en_us/pt_br key & placeholder parity
 ├── util/                               <- [Wired] TimeSourceTest, SafeExecutionTest
 ├── config/                             <- [Wired] ResourceMatcherTest, ConfigSnapshotTest, JanitorConfigSpecTest
+├── cleanup/                            <- [Wired] CleanupTrashVaultTest, ItemCleanupServiceTest
 ├── lang/                               <- [Wired] LangRepositoryTest, MessageServiceTest
 └── runtime/                            <- [Wired] ServerJanitorRuntimeTest
 ```
 
-### Target Feature-Sliced Layout (`[Planned]` Phases 2–4)
-- `cleanup/`: `ItemCleanupService`, `CleanupTrashVault` (54-slot RAM buffer + vanilla `ChestMenu`), `EntityCleanupService`.
+### Target Feature-Sliced Layout (`[Planned]` Phases 3–4)
+- `cleanup/`: `EntityCleanupService`.
 - `monitor/`: `LagMonitorService`, `EmergencyCoordinator`, `StaffAlertService`.
 - `villager/`: `VillagerLimitService`, `VillagerLimitEventHandler`.
 - `command/`: `JanitorCommand` (`/janitor`).
@@ -89,7 +93,7 @@ src/test/java/com/tio/serverjanitor/
    - `ResourceMatcher<T>` supports exact IDs, `modid:*` wildcards, and `#tag` (including NeoForge 1.21.1 `c:` common tags).
 4. **Server-Side Localization (`lang/`) `[Wired]`**:
    - Extracts bundled `en_us.json` and `pt_br.json` to `config/serverjanitor/lang/` if missing (preserving admin edits), merges external overrides over JAR defaults, supports `&` color codes and `{placeholders}`, and provides `MessageService` delivery helpers.
-5. **Scheduled Item Cleanup, Protection & Trash Vault (`cleanup/`) `[Planned]`**:
+5. **Scheduled Item Cleanup, Protection & Trash Vault (`cleanup/`) `[Wired]`**:
    - Iterates loaded `ItemEntity`s via `ServerLevel#getEntities(EntityType.ITEM, ...)` (never loads chunks). Skips `age < 0` immortal/display items, items younger than `minItemAgeSeconds`, and items matching `protectedItems`, custom names, enchantments, or non-empty containers.
    - Non-ignored removed items (`!trashIgnoredItems`) are captured in `CleanupTrashVault` (54-slot ephemeral RAM buffer replaced on the next sweep, viewable by OP `level >= 2` via `/janitor trash` using vanilla `ChestMenu.sixRows`).
 6. **Entity Cleanup, Hotspot Detection & Strategy B Emergency Escalation (`cleanup/`, `monitor/`) `[Planned]`**:
