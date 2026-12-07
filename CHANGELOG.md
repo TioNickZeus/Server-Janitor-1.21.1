@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Phase 4 — Villager Limit, Commands & Hardening**:
+  - `VillagerLimitService` & `VillagerLimitEventHandler`: opt-in prevent-only villager density limiter (`enabled = false` by default) supporting spherical `RADIUS` and `CHUNK` modes, natural worldgen (`CHUNK_GENERATION` / `STRUCTURE`) exemption, `loadedFromDisk()` guard, dimension-travel (`EntityTravelToDimensionEvent`) exemption, `LivingConversionEvent.Pre` retry timer backoff (`200` ticks), breeding deferral from `FinalizeSpawnEvent` to positioned `EntityJoinLevelEvent`, and throttled nearby-player Action Bar notifications.
+  - `JanitorCommand`: full Brigadier `/janitor` command tree with public `/janitor next` (`level >= 0`) and OP-restricted (`level >= 2`) `status`, `inspect`, `clean items [all|dominant]`, `clean entities`, `clean chunk <dim> <cx> <cz> [entity_type]`, `trash`, `protect add|remove|list`, `tp`, `ack`, and `reload` subcommands.
+  - Wired `VillagerLimitService` into `ServerJanitorRuntime` and registered villager event listeners and `RegisterCommandsEvent` in `ServerJanitor`.
+  - Completed `en_us.json` and `pt_br.json` localization keys for villager limit notices and all `/janitor` command outputs/errors, plus `VillagerLimitServiceTest`, `JanitorCommandTest`, and expanded `ServerJanitorRuntimeTest`.
 - **Phase 3 — Entity Cleanup, Lag Monitor & Strategy B Escalation**:
   - `EntityCleanupService`: periodic and on-demand cleanup over the 17-mob default whitelist (excluding `zombie_villager` and `ghast`), manual chunk cleanup (`/janitor clean chunk` backend), Strategy B same-type per-chunk cap (`100 -> 30` oldest entities), and strict inviolable protections (`Player`, `ItemEntity`, `#c:bosses`, custom names, tamed animals/horses, player vehicles/passengers, `neverRemoveEntities`, and `PersistenceRequired`).
   - `LagMonitorService`: spaced hotspot scans (`scanIntervalSeconds`) reading native `MinecraftServer#getAverageTickTimeNanos()`, counting `ItemEntity` stacks, and aggregating all loaded non-player entities by `(Dimension, ChunkPos)` and `EntityType` without forcing chunk loads.

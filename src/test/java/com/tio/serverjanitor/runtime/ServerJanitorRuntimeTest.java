@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -65,17 +66,23 @@ final class ServerJanitorRuntimeTest {
         assertTrue(runtime.entityCleanupService().secondsUntilNextSweep() < 600);
         assertEquals(EmergencyState.NORMAL, runtime.emergencyCoordinator().state());
 
+        UUID travelingVillager = UUID.randomUUID();
+        runtime.villagerLimitService().markTravelingAcrossDimensions(travelingVillager);
+
         // Advance 4 more seconds so the 5-second LagMonitorService scan interval completes
         for (int i = 0; i < 4; i++) {
             clock.addAndGet(1_000L);
             runtime.onServerTick();
         }
         assertEquals(5_050L, runtime.lagMonitorService().latestSnapshot().capturedAtMillis());
+        assertTrue(runtime.villagerLimitService().consumeTravelingExemption(travelingVillager));
+        runtime.villagerLimitService().markTravelingAcrossDimensions(travelingVillager);
 
         // Close prevents further ticking, clears ephemeral trash vault, and leaves fresh runtime isolated
         runtime.close();
         assertTrue(runtime.isClosed());
         assertTrue(runtime.trashVault().isEmpty());
+        assertFalse(runtime.villagerLimitService().consumeTravelingExemption(travelingVillager));
         assertEquals(LagSnapshot.EMPTY, runtime.lagMonitorService().latestSnapshot());
         assertEquals(600, runtime.entityCleanupService().secondsUntilNextSweep());
         assertEquals(EmergencyState.NORMAL, runtime.emergencyCoordinator().state());

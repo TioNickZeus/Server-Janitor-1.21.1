@@ -35,3 +35,5 @@
    - **Goal**: Verify in Phase 2/4 that pausing Singleplayer for 10+ minutes does not cause `ItemCleanupService` countdown warnings or `EmergencyCoordinator` timers to fire all at once upon unpausing.
 2. **Immortal / Display `ItemEntity` Detection Across Mods** `[Pending Testing]`
    - **Goal**: Confirm that skipping `itemEntity.getAge() < 0` (such as `Short.MIN_VALUE`) cleanly preserves showcase/pedestal/modded display items without false removals.
+3. **Dedicated Server + Vanilla Client End-to-End Smoke Test (Phase 4)** `[Pending Testing]`
+   - **Goal**: Start `runServer`, connect with an unmodified vanilla `1.21.1` client, and verify `/janitor next`, `/janitor status`, `/janitor inspect` clickable buttons, `/janitor trash` chest UI, `/janitor protect add|remove|list`, `/janitor tp`, `/janitor ack`, `/janitor reload`, and `villager_limit` breeding/curing/portal transfer behavior in-game.

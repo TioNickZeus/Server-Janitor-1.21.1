@@ -33,11 +33,12 @@
 - [x] `EmergencyCoordinator` (selective dominant-item cleanup -> OP alert -> 60s Strategy B fallback with `staffAck`, optional chunk cap `100 -> 30`, and anti-loop backoff)
 - [x] Comprehensive state-machine unit tests with fake `TimeSource`
 
-## Phase 4 — Villager Limit, Commands & Hardening (`v1.0`)
-- [ ] `VillagerLimitService` & `VillagerLimitEventHandler` (Prevent-Only, opt-in `enabled = false`, `RADIUS` 20/32 blocks & `CHUNK` modes, `loadedFromDisk()` + natural worldgen guards)
-- [ ] Full `/janitor` Brigadier command tree (`next`, `status`, `inspect`, `clean`, `trash`, `protect add|remove|list`, `tp`, `ack`, `reload`)
-- [ ] Complete `en_us.json` and `pt_br.json` translations
-- [ ] Dedicated server (`runServer`) + Singleplayer/vanilla client verification & `ARCHITECTURE.md` status reconciliation
+## Phase 4 — Villager Limit, Commands & Hardening (`v1.0` — `[Partial: In-Game Manual Verification Pending]`)
+- [x] `VillagerLimitService` & `VillagerLimitEventHandler` (Prevent-Only, opt-in `enabled = false`, `RADIUS` 20/32 blocks & `CHUNK` modes, `loadedFromDisk()`, dimension-travel exemption, & natural worldgen guards)
+- [x] Full `/janitor` Brigadier command tree (`next`, `status`, `inspect`, `clean`, `trash`, `protect add|remove|list`, `tp`, `ack`, `reload`)
+- [x] Complete `en_us.json` and `pt_br.json` translations
+- [x] Unit & Brigadier command tests (`VillagerLimitServiceTest`, `JanitorCommandTest`, expanded `ServerJanitorRuntimeTest`) & `ARCHITECTURE.md` status reconciliation
+- [ ] Dedicated server (`runServer`) + Singleplayer/vanilla client live in-game verification (tracked in [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md))
 
 ---
 

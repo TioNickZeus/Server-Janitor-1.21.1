@@ -17,6 +17,7 @@ import com.tio.serverjanitor.monitor.LagMonitorService;
 import com.tio.serverjanitor.monitor.StaffAlertService;
 import com.tio.serverjanitor.util.SafeExecution;
 import com.tio.serverjanitor.util.TimeSource;
+import com.tio.serverjanitor.villager.VillagerLimitService;
 
 import net.minecraft.server.MinecraftServer;
 
@@ -40,6 +41,7 @@ public final class ServerJanitorRuntime implements AutoCloseable {
     private final LagMonitorService lagMonitorService;
     private final StaffAlertService staffAlertService;
     private final EmergencyCoordinator emergencyCoordinator;
+    private final VillagerLimitService villagerLimitService;
 
     private long lastTickMillis;
     private long elapsedMonotonicMillis;
@@ -75,6 +77,9 @@ public final class ServerJanitorRuntime implements AutoCloseable {
                 this.entityCleanupService,
                 this.lagMonitorService,
                 this.staffAlertService);
+        this.villagerLimitService = new VillagerLimitService(
+                this.configSupplier,
+                this.messageService);
         this.lastTickMillis = this.timeSource.millis();
         this.langRepository.reload(config().general().language());
     }
@@ -98,6 +103,7 @@ public final class ServerJanitorRuntime implements AutoCloseable {
         safeExecution.run("item_cleanup_tick", () -> itemCleanupService.tick(server, delta));
         safeExecution.run("entity_cleanup_tick", () -> entityCleanupService.tick(server, delta));
         safeExecution.run("staff_alert_clock", () -> staffAlertService.advanceClock(delta));
+        safeExecution.run("villager_limit_clock", () -> villagerLimitService.advanceClock(delta));
 
         LagMonitorService.LagSnapshot freshScan = safeExecution.call(
                 "lag_monitor_tick",
@@ -135,6 +141,7 @@ public final class ServerJanitorRuntime implements AutoCloseable {
         lagMonitorService.onConfigReloaded(snapshot);
         staffAlertService.onConfigReloaded(snapshot);
         emergencyCoordinator.onConfigReloaded(snapshot);
+        villagerLimitService.onConfigReloaded(snapshot);
         if (!snapshot.trashVault().enabled()) {
             trashVault.clear();
         }
@@ -159,6 +166,7 @@ public final class ServerJanitorRuntime implements AutoCloseable {
         lagMonitorService.reset();
         staffAlertService.reset();
         emergencyCoordinator.reset();
+        villagerLimitService.reset();
         safeExecution.clearRateLimitState();
     }
 
@@ -214,6 +222,10 @@ public final class ServerJanitorRuntime implements AutoCloseable {
 
     public EmergencyCoordinator emergencyCoordinator() {
         return emergencyCoordinator;
+    }
+
+    public VillagerLimitService villagerLimitService() {
+        return villagerLimitService;
     }
 
     public long elapsedMonotonicMillis() {
